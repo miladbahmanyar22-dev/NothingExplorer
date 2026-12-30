@@ -1,0 +1,800 @@
+<UserControl x:Class="NothingExplorer.Controls.FilePaneView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:NothingExplorer.Controls"
+             xmlns:models="clr-namespace:NothingExplorer.Core.Models"
+             xmlns:vm="clr-namespace:NothingExplorer.ViewModels"
+             AllowDrop="True"
+             PreviewMouseDown="Pane_PreviewMouseDown"
+             DragOver="Pane_DragOver"
+             Drop="Pane_Drop">
+
+    <UserControl.Resources>
+        <!-- Details View Item Template -->
+        <DataTemplate x:Key="PaneDetailsItemTemplate" DataType="{x:Type vm:FileItemViewModel}">
+            <Grid Height="{DynamicResource DetailsRowHeight}"
+                  Loaded="FileItemContainer_Loaded"
+                  Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="34" />
+                    <ColumnDefinition Width="*" MinWidth="180" />
+                    <ColumnDefinition Width="152" />
+                    <ColumnDefinition Width="134" />
+                    <ColumnDefinition Width="96" />
+                </Grid.ColumnDefinitions>
+
+                <Image Grid.Column="0"
+                       Source="{Binding DisplayIcon}"
+                       Width="22" Height="22"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center">
+                    <Image.Style>
+                        <Style TargetType="Image">
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCut}" Value="True">
+                                    <Setter Property="Opacity" Value="0.45" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Image.Style>
+                </Image>
+
+                <Grid Grid.Column="1" VerticalAlignment="Center" Margin="4,0,10,0">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding IsRenaming, Converter={StaticResource InverseBoolToVis}}">
+                        <TextBlock Text="{Binding Name}"
+                                   FontFamily="{StaticResource SansFont}"
+                                   FontSize="{DynamicResource FileItemFontSize}"
+                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource NothingRedSoftBrush}"
+                                BorderBrush="{DynamicResource NothingRedBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="5,1"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding CustomTagLabel, Converter={StaticResource NullToVis}}">
+                            <TextBlock Text="{Binding CustomTagLabel}"
+                                       FontFamily="{StaticResource MonoFont}"
+                                       FontSize="9"
+                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                        </Border>
+                    </StackPanel>
+
+                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                             Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}"
+                             Background="{DynamicResource CardElevatedBrush}"
+                             Foreground="{DynamicResource PrimaryTextBrush}"
+                             BorderBrush="{DynamicResource NothingRedBrush}"
+                             BorderThickness="1"
+                             CaretBrush="{DynamicResource NothingRedBrush}"
+                             Padding="6,2"
+                             FontSize="{DynamicResource FileItemFontSize}"
+                             IsVisibleChanged="RenameTextBox_IsVisibleChanged"
+                             KeyDown="RenameTextBox_KeyDown"
+                             LostFocus="RenameTextBox_LostFocus" />
+                </Grid>
+
+                <TextBlock Grid.Column="2"
+                           Text="{Binding FormattedDate}"
+                           FontFamily="{StaticResource MonoFont}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           VerticalAlignment="Center" />
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource CardElevatedBrush}"
+                            BorderBrush="{DynamicResource HairlineBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="5,1"
+                            Margin="0,0,6,0">
+                        <TextBlock Text="{Binding DisplayExtension}"
+                                   FontFamily="{StaticResource MonoFont}"
+                                   FontSize="9.5"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding TypeDescription}"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               MaxWidth="78"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="4"
+                           Text="{Binding FormattedSize}"
+                           FontFamily="{StaticResource MonoFont}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Margin="0,0,10,0" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- Grid / Thumbnails Item Template -->
+        <DataTemplate x:Key="PaneGridItemTemplate" DataType="{x:Type vm:FileItemViewModel}">
+            <Grid Width="116" Height="118" Margin="4" Loaded="FileItemThumbnail_Loaded">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="74" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="{DynamicResource CardElevatedBrush}" CornerRadius="8" Margin="6,6,6,4">
+                    <Grid>
+                        <Image Source="{Binding DisplayThumbnail}" Width="56" Height="56" Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                Margin="5,5,0,0"
+                                Background="{DynamicResource NothingRedSoftBrush}"
+                                BorderBrush="{DynamicResource NothingRedBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="4,1"
+                                Visibility="{Binding CustomTagLabel, Converter={StaticResource NullToVis}}">
+                            <TextBlock Text="{Binding CustomTagLabel}"
+                                       FontFamily="{StaticResource MonoFont}"
+                                       FontSize="8.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1" Margin="6,0,6,4">
+                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource SansFont}" FontSize="11.5"
+                               Foreground="{DynamicResource PrimaryTextBrush}" TextAlignment="Center"
+                               TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="34" VerticalAlignment="Top"
+                               Visibility="{Binding IsRenaming, Converter={StaticResource InverseBoolToVis}}" />
+
+                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                             Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}"
+                             Background="{DynamicResource CardElevatedBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
+                             BorderBrush="{DynamicResource NothingRedBrush}" BorderThickness="1" FontSize="11.5" Padding="3,1"
+                             IsVisibleChanged="RenameTextBox_IsVisibleChanged" KeyDown="RenameTextBox_KeyDown" LostFocus="RenameTextBox_LostFocus" />
+                </Grid>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Tiles Item Template -->
+        <DataTemplate x:Key="PaneTilesItemTemplate" DataType="{x:Type vm:FileItemViewModel}">
+            <Grid Width="236" Height="62" Margin="4" Loaded="FileItemThumbnail_Loaded">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="52" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="42" Height="42" Background="{DynamicResource CardElevatedBrush}" CornerRadius="8"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Image Source="{Binding DisplayThumbnail}" Width="30" Height="30" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,10,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource SansFont}" FontSize="12.5" FontWeight="Medium"
+                                   Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="116" />
+                        <Border Background="{DynamicResource NothingRedSoftBrush}"
+                                BorderBrush="{DynamicResource NothingRedBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="4,1"
+                                Margin="6,0,0,0"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding CustomTagLabel, Converter={StaticResource NullToVis}}">
+                            <TextBlock Text="{Binding CustomTagLabel}" FontFamily="{StaticResource MonoFont}" FontSize="8.5" Foreground="{DynamicResource PrimaryTextBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                        <TextBlock Text="{Binding DisplayExtension}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock Text=" · " FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" />
+                        <TextBlock Text="{Binding FormattedSize}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- Bento Modular Pane Card -->
+    <Border x:Name="PaneCard" Style="{StaticResource NothingBentoCardStyle}" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Active Split-Pane Focus Pill (Visible ONLY in F3 Split View) -->
+            <Border Grid.Row="0"
+                    Width="56"
+                    Height="3"
+                    CornerRadius="1.5"
+                    HorizontalAlignment="Center"
+                    Margin="0,6,0,2"
+                    Background="{DynamicResource NothingRedBrush}"
+                    Visibility="{Binding ShowSplitFocusIndicator, Converter={StaticResource BoolToVis}}" />
+
+            <!-- Details View Column Header Strip -->
+            <Border Grid.Row="1"
+                    BorderBrush="{DynamicResource SubtleBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="16,8,14,8">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding ViewMode}" Value="{x:Static models:FileViewMode.Details}" />
+                                    <Condition Binding="{Binding IsThisPcView}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="*" MinWidth="180" />
+                        <ColumnDefinition Width="152" />
+                        <ColumnDefinition Width="134" />
+                        <ColumnDefinition Width="96" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="1" Style="{StaticResource NothingHeaderButtonStyle}" Padding="4,2" Command="{Binding ToggleSortCommand}" CommandParameter="{x:Static models:SortField.Name}"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="NAME" Style="{StaticResource NothingSectionHeaderStyle}" />
+                    </Button>
+                    <Button Grid.Column="2" Style="{StaticResource NothingHeaderButtonStyle}" Padding="4,2" Command="{Binding ToggleSortCommand}" CommandParameter="{x:Static models:SortField.DateModified}"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="MODIFIED" Style="{StaticResource NothingSectionHeaderStyle}" />
+                    </Button>
+                    <Button Grid.Column="3" Style="{StaticResource NothingHeaderButtonStyle}" Padding="4,2" Command="{Binding ToggleSortCommand}" CommandParameter="{x:Static models:SortField.Type}"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="TYPE" Style="{StaticResource NothingSectionHeaderStyle}" />
+                    </Button>
+                    <Button Grid.Column="4" Style="{StaticResource NothingHeaderButtonStyle}" Padding="4,2" Command="{Binding ToggleSortCommand}" CommandParameter="{x:Static models:SortField.Size}"
+                            HorizontalAlignment="Right" Margin="0,0,10,0">
+                        <TextBlock Text="SIZE" Style="{StaticResource NothingSectionHeaderStyle}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Viewport Body + Rubber-Band Marquee + Drag/Drop -->
+            <Grid x:Name="ViewportHost"
+                  Grid.Row="2"
+                  Background="Transparent"
+                  PreviewMouseLeftButtonDown="ViewportHost_PreviewMouseLeftButtonDown"
+                  PreviewMouseMove="ViewportHost_PreviewMouseMove"
+                  PreviewMouseLeftButtonUp="ViewportHost_PreviewMouseLeftButtonUp"
+                  MouseRightButtonUp="ViewportHost_MouseRightButtonUp">
+
+                <!-- ==================== THIS PC (MY COMPUTER) BENTO DASHBOARD ==================== -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="18,16"
+                              Visibility="{Binding IsThisPcView, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <!-- System Hardware Telemetry Header Card (Smooth Animated Collapsible) -->
+                        <Border Background="{DynamicResource CardElevatedBrush}"
+                                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="12,10"
+                                Margin="0,0,0,16">
+                            <StackPanel>
+                                <Grid>
+                                    <Button Style="{StaticResource NothingHeaderButtonStyle}"
+                                            Command="{Binding ToggleThisPcTelemetryCommand}"
+                                            HorizontalAlignment="Left"
+                                            ToolTip="Expand / Collapse System Storage Telemetry">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="&#xE76C;"
+                                                       FontFamily="{StaticResource IconFont}" FontSize="9.5"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       Margin="0,0,9,0" VerticalAlignment="Center"
+                                                       RenderTransformOrigin="0.5,0.5">
+                                                <TextBlock.RenderTransform>
+                                                    <RotateTransform x:Name="TelemetryChevronRotate" Angle="90" />
+                                                </TextBlock.RenderTransform>
+                                            </TextBlock>
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource NothingRedBrush}" Margin="0,0,10,0" />
+                                            <TextBlock Text="{Binding MachineTelemetry}"
+                                                       FontFamily="{StaticResource MonoFont}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SystemStorageSummary}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource MutedTextBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,12,0" />
+                                        <Button Style="{StaticResource NothingToolbarButtonStyle}"
+                                                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                Command="{Binding OpenTaskManagerCommand}"
+                                                Height="26"
+                                                Margin="0,0,6,0"
+                                                ToolTip="Open Windows Task Manager">
+                                            <TextBlock Text="TASK MGR" FontFamily="{StaticResource MonoFont}" FontSize="10" />
+                                        </Button>
+                                        <Button Style="{StaticResource NothingToolbarButtonStyle}"
+                                                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                Command="{Binding RefreshCommand}"
+                                                Height="26"
+                                                Margin="0,0,6,0">
+                                            <TextBlock Text="RESCAN" FontFamily="{StaticResource MonoFont}" FontSize="10" />
+                                        </Button>
+                                        <Button Style="{StaticResource NothingIconButtonStyle}"
+                                                Command="{Binding ToggleThisPcTelemetryCommand}"
+                                                Width="26" Height="26"
+                                                ToolTip="Expand / Collapse Live Hardware Telemetry">
+                                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" RenderTransformOrigin="0.5,0.5">
+                                                <TextBlock.RenderTransform>
+                                                    <RotateTransform x:Name="TelemetryRightChevronRotate" Angle="180" />
+                                                </TextBlock.RenderTransform>
+                                            </TextBlock>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- 4-Card Live Hardware Telemetry Deck (CPU / RAM / GPU / NETWORK) -->
+                                <Border x:Name="ThisPcTelemetryBody"
+                                        ClipToBounds="True"
+                                        Padding="2,10,2,2">
+                                    <UniformGrid x:Name="ThisPcTelemetryGrid" Columns="4">
+                                        <UniformGrid.RenderTransform>
+                                            <TranslateTransform x:Name="TelemetryBodySlide" Y="0" />
+                                        </UniformGrid.RenderTransform>
+
+                                        <!-- CARD 1: CPU -->
+                                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,6,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="CPU // LOAD" Style="{StaticResource NothingSectionHeaderStyle}" FontSize="9.5" />
+                                                    <Border HorizontalAlignment="Right" Background="{DynamicResource CardElevatedBrush}"
+                                                            BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1">
+                                                        <TextBlock Text="{Binding HardwareTelemetry.CpuTempText}" FontFamily="{StaticResource MonoFont}" FontSize="9.5">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HardwareTelemetry.CpuIsHot}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource NothingRedBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </Grid>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="{Binding CpuLoadText}" FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="Bold"
+                                                               Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                    <TextBlock Text="{Binding HardwareTelemetry.CpuClockAndCores}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                               Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                                </Grid>
+                                                <controls:SegmentedDriveBar Ratio="{Binding CpuLoadRatio}" IsAlert="{Binding HardwareTelemetry.CpuIsHot}"
+                                                                            SegmentCount="16" FillBrush="{DynamicResource SegmentFillBrush}"
+                                                                            AlertBrush="{DynamicResource NothingRedBrush}" TrackBrush="{DynamicResource SegmentTrackBrush}"
+                                                                            Height="5" Margin="0,0,0,6" />
+                                                <TextBlock Text="{Binding HardwareTelemetry.CpuName}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                           Foreground="{DynamicResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- CARD 2: MEMORY / RAM -->
+                                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="3,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="MEMORY // RAM" Style="{StaticResource NothingSectionHeaderStyle}" FontSize="9.5" />
+                                                    <TextBlock Text="{Binding HardwareTelemetry.RamUsedTotalText}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                               Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="{Binding RamLoadText}" FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="Bold"
+                                                               Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                    <TextBlock Text="IN USE" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                               Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                                </Grid>
+                                                <controls:SegmentedDriveBar Ratio="{Binding RamLoadRatio}" IsAlert="{Binding RamIsHigh}"
+                                                                            SegmentCount="16" FillBrush="{DynamicResource SegmentFillBrush}"
+                                                                            AlertBrush="{DynamicResource NothingRedBrush}" TrackBrush="{DynamicResource SegmentTrackBrush}"
+                                                                            Height="5" Margin="0,0,0,6" />
+                                                <TextBlock Text="{Binding HardwareTelemetry.RamDetailsText}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                           Foreground="{DynamicResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- CARD 3: GPU -->
+                                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="3,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="GPU // ENGINE" Style="{StaticResource NothingSectionHeaderStyle}" FontSize="9.5" />
+                                                    <Border HorizontalAlignment="Right" Background="{DynamicResource CardElevatedBrush}"
+                                                            BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1">
+                                                        <TextBlock Text="{Binding HardwareTelemetry.GpuTempText}" FontFamily="{StaticResource MonoFont}" FontSize="9.5">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HardwareTelemetry.GpuIsHot}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource NothingRedBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </Grid>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="{Binding GpuLoadText}" FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="Bold"
+                                                               Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                    <TextBlock Text="{Binding HardwareTelemetry.GpuVramText}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                               Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                                </Grid>
+                                                <controls:SegmentedDriveBar Ratio="{Binding GpuLoadRatio}" IsAlert="{Binding HardwareTelemetry.GpuIsHot}"
+                                                                            SegmentCount="16" FillBrush="{DynamicResource SegmentFillBrush}"
+                                                                            AlertBrush="{DynamicResource NothingRedBrush}" TrackBrush="{DynamicResource SegmentTrackBrush}"
+                                                                            Height="5" Margin="0,0,0,6" />
+                                                <TextBlock Text="{Binding HardwareTelemetry.GpuName}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                           Foreground="{DynamicResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- CARD 4: NETWORK -->
+                                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="6,0,0,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="NETWORK // LIVE" Style="{StaticResource NothingSectionHeaderStyle}" FontSize="9.5" />
+                                                    <TextBlock Text="{Binding HardwareTelemetry.NetAdapterName}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                               Foreground="{DynamicResource SecondaryTextBrush}" HorizontalAlignment="Right" MaxWidth="90" TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="{Binding HardwareTelemetry.NetDownText}" FontFamily="{StaticResource MonoFont}" FontSize="15" FontWeight="Bold"
+                                                               Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Bottom" />
+                                                    <TextBlock Text="{Binding HardwareTelemetry.NetUpText}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                                               Foreground="{DynamicResource NothingRedBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                                                </Grid>
+                                                <controls:SegmentedDriveBar Ratio="{Binding HardwareTelemetry.NetActivityRatio}" IsAlert="False"
+                                                                            SegmentCount="16" FillBrush="{DynamicResource SegmentFillBrush}"
+                                                                            AlertBrush="{DynamicResource NothingRedBrush}" TrackBrush="{DynamicResource SegmentTrackBrush}"
+                                                                            Height="5" Margin="0,0,0,6" />
+                                                <TextBlock Text="{Binding HardwareTelemetry.NetIpAndLinkText}" FontFamily="{StaticResource MonoFont}" FontSize="9.5"
+                                                           Foreground="{DynamicResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- USER FOLDERS BENTO GRID (Smooth Animated Collapsible 4-Column) -->
+                        <Button Style="{StaticResource NothingHeaderButtonStyle}"
+                                Command="{Binding ToggleThisPcFoldersCommand}"
+                                HorizontalAlignment="Left"
+                                Margin="-4,0,0,6"
+                                ToolTip="Expand / Collapse Quick Access Folders">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="&#xE76C;"
+                                           FontFamily="{StaticResource IconFont}" FontSize="9.5"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           Margin="0,0,8,0" VerticalAlignment="Center"
+                                           RenderTransformOrigin="0.5,0.5">
+                                    <TextBlock.RenderTransform>
+                                        <RotateTransform x:Name="FoldersChevronRotate" Angle="90" />
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
+                                <TextBlock Text="FOLDERS // QUICK ACCESS" Style="{StaticResource NothingSectionHeaderStyle}" />
+                            </StackPanel>
+                        </Button>
+
+                        <Border x:Name="ThisPcFoldersBody"
+                                ClipToBounds="True"
+                                Margin="0,0,0,14">
+                            <ItemsControl x:Name="ThisPcFoldersItems"
+                                          ItemsSource="{Binding ThisPcFolders}"
+                                          Margin="-5,0,-5,0">
+                                <ItemsControl.RenderTransform>
+                                    <TranslateTransform x:Name="FoldersBodySlide" Y="0" />
+                                </ItemsControl.RenderTransform>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.NavigateToPathCommand, RelativeSource={RelativeSource AncestorType=controls:FilePaneView}}"
+                                            CommandParameter="{Binding Path}"
+                                            Cursor="Hand"
+                                            Margin="5"
+                                            HorizontalContentAlignment="Stretch"
+                                            Background="Transparent"
+                                            BorderThickness="0">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="FolderCard"
+                                                        Height="54"
+                                                        Background="{DynamicResource CardElevatedBrush}"
+                                                        BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="11"
+                                                        Padding="12,0">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Image Source="{Binding IconImage}"
+                                                               Width="28" Height="28"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                               Margin="0,0,10,0"
+                                                               VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource SansFont}" FontSize="12.5" FontWeight="Medium"
+                                                                   Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="FolderCard" Property="BorderBrush" Value="{DynamicResource SecondaryTextBrush}" />
+                                                        <Setter TargetName="FolderCard" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+
+                        <!-- DEVICES & DRIVES BENTO GRID (3-Column Edge-to-Edge Responsive) -->
+                        <TextBlock Text="DEVICES &amp; DRIVES" Style="{StaticResource NothingSectionHeaderStyle}" Margin="2,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding ThisPcDrives}" Margin="-6,0,-6,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="3" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:DriveCardViewModel}">
+                                    <Button Command="{Binding DataContext.NavigateToPathCommand, RelativeSource={RelativeSource AncestorType=controls:FilePaneView}}"
+                                            CommandParameter="{Binding RootPath}"
+                                            MouseRightButtonUp="ThisPcDriveCard_MouseRightButtonUp"
+                                            Cursor="Hand"
+                                            Margin="6"
+                                            HorizontalContentAlignment="Stretch"
+                                            Background="Transparent"
+                                            BorderThickness="0">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="DriveTile"
+                                                        Background="{DynamicResource CardElevatedBrush}"
+                                                        BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="12"
+                                                        Padding="16,14">
+                                                    <StackPanel>
+                                                        <Grid Margin="0,0,0,12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <Image Grid.Column="0"
+                                                                   Source="{Binding DriveIcon}"
+                                                                   Width="38" Height="38"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                                   Margin="0,0,12,0"
+                                                                   VerticalAlignment="Center" />
+
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding DisplayName}" FontFamily="{StaticResource SansFont}" FontSize="13.5" FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                                                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                                            BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,5,0">
+                                                                        <TextBlock Text="{Binding DriveTypeBadge}" FontFamily="{StaticResource MonoFont}" FontSize="9" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                                    </Border>
+                                                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}"
+                                                                            BorderThickness="1" CornerRadius="4" Padding="5,1">
+                                                                        <TextBlock Text="{Binding DriveFormat}" FontFamily="{StaticResource MonoFont}" FontSize="9" Foreground="{DynamicResource MutedTextBrush}" />
+                                                                    </Border>
+                                                                </StackPanel>
+                                                            </StackPanel>
+
+                                                            <TextBlock Grid.Column="2" Text="{Binding UsedPercentTelemetry}" FontFamily="{StaticResource MonoFont}"
+                                                                       FontSize="13" FontWeight="Bold" VerticalAlignment="Top">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsLowSpace}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource NothingRedBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Grid>
+
+                                                        <controls:SegmentedDriveBar Ratio="{Binding UsedRatio}"
+                                                                                    IsAlert="{Binding IsLowSpace}"
+                                                                                    SegmentCount="20"
+                                                                                    FillBrush="{DynamicResource SegmentFillBrush}"
+                                                                                    AlertBrush="{DynamicResource NothingRedBrush}"
+                                                                                    TrackBrush="{DynamicResource SegmentTrackBrush}"
+                                                                                    Height="6"
+                                                                                    Margin="0,0,0,10" />
+
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding CapacityTelemetry}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                            <TextBlock Text="{Binding FreeSpaceTelemetry}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" HorizontalAlignment="Right" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="DriveTile" Property="BorderBrush" Value="{DynamicResource NothingRedBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- FILE LIST CONTAINER (Hidden when in This PC view) -->
+                <Grid Visibility="{Binding IsThisPcView, Converter={StaticResource InverseBoolToVis}}">
+                <!-- DETAILS VIEW -->
+                <ListBox x:Name="DetailsListBox"
+                         ItemsSource="{Binding Items}"
+                         ItemTemplate="{StaticResource PaneDetailsItemTemplate}"
+                         ItemContainerStyle="{StaticResource NothingFileListItemStyle}"
+                         SelectionMode="Extended"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="8,4"
+                         ScrollViewer.CanContentScroll="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         VirtualizingPanel.CacheLength="10,10"
+                         VirtualizingPanel.CacheLengthUnit="Item"
+                         VirtualizingPanel.ScrollUnit="Item"
+                         Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=Details}"
+                         SelectionChanged="FileList_SelectionChanged"
+                         MouseDoubleClick="FileList_MouseDoubleClick" />
+
+                <!-- GRID / THUMBNAILS VIEW -->
+                <ListBox x:Name="GridListBox"
+                         ItemsSource="{Binding Items}"
+                         ItemTemplate="{StaticResource PaneGridItemTemplate}"
+                         ItemContainerStyle="{StaticResource NothingFileCardItemStyle}"
+                         SelectionMode="Extended"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="10"
+                         ScrollViewer.CanContentScroll="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         VirtualizingPanel.CacheLength="12,12"
+                         VirtualizingPanel.CacheLengthUnit="Item"
+                         Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=Grid}"
+                         SelectionChanged="FileList_SelectionChanged"
+                         MouseDoubleClick="FileList_MouseDoubleClick">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:VirtualizingWrapPanel ItemWidth="128" ItemHeight="130" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+
+                <!-- TILES VIEW -->
+                <ListBox x:Name="TilesListBox"
+                         ItemsSource="{Binding Items}"
+                         ItemTemplate="{StaticResource PaneTilesItemTemplate}"
+                         ItemContainerStyle="{StaticResource NothingFileCardItemStyle}"
+                         SelectionMode="Extended"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="10"
+                         ScrollViewer.CanContentScroll="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         VirtualizingPanel.CacheLength="12,12"
+                         VirtualizingPanel.CacheLengthUnit="Item"
+                         Visibility="{Binding ViewMode, Converter={StaticResource EnumToVis}, ConverterParameter=Tiles}"
+                         SelectionChanged="FileList_SelectionChanged"
+                         MouseDoubleClick="FileList_MouseDoubleClick">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:VirtualizingWrapPanel ItemWidth="248" ItemHeight="74" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+                </Grid>
+
+                <!-- Empty Folder / No Search Results State -->
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding IsEmptyStateVisible, Converter={StaticResource BoolToVis}}">
+                    <Image Source="{StaticResource NothingEmptyFolderIcon}"
+                           Width="62" Height="62"
+                           Opacity="0.88"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,14" />
+                    <TextBlock Text="{Binding EmptyStateTitle}"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding EmptyStateSubtitle}"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="10"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               HorizontalAlignment="Center"
+                               Margin="0,6,0,16" />
+                    <Button Style="{StaticResource NothingToolbarButtonStyle}"
+                            Command="{Binding CreateNewFolderCommand}"
+                            BorderBrush="{DynamicResource HairlineBorderBrush}"
+                            HorizontalAlignment="Center"
+                            Padding="14,5">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8F4;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <TextBlock Text="NEW FOLDER" FontFamily="{StaticResource MonoFont}" FontSize="10.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Rubber-band Marquee Selection -->
+                <Canvas x:Name="MarqueeCanvas" IsHitTestVisible="False">
+                    <Rectangle x:Name="MarqueeRect"
+                               Fill="{DynamicResource SelectionMarqueeFillBrush}"
+                               Stroke="{DynamicResource NothingRedBrush}"
+                               StrokeThickness="1"
+                               RadiusX="4" RadiusY="4"
+                               Visibility="Collapsed" />
+                </Canvas>
+
+                <!-- Error Banner -->
+                <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16" Padding="14,8" CornerRadius="10"
+                        Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource NothingRedBrush}" BorderThickness="1"
+                        Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVis}}">
+                    <TextBlock Text="{Binding ErrorMessage}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource PrimaryTextBrush}" />
+                </Border>
+
+                <!-- Loading / Deep Search Telemetry Pill -->
+                <Border VerticalAlignment="Top" HorizontalAlignment="Right" Margin="12" Padding="10,5" CornerRadius="12"
+                        Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1"
+                        Visibility="{Binding IsSearching, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource NothingRedBrush}" Margin="0,0,7,0" />
+                        <TextBlock Text="{Binding SearchEngineBadge}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource NothingRedBrush}" Margin="0,0,6,0" />
+                        <TextBlock Text="INDEXING..." FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource SecondaryTextBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

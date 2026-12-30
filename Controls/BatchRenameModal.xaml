@@ -1,0 +1,225 @@
+<UserControl x:Class="NothingExplorer.Controls.BatchRenameModal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:NothingExplorer.ViewModels"
+             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
+    <Grid Background="#B8000000">
+        <Border Width="780"
+                Height="580"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource HairlineBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="52" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="54" />
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <Border Grid.Row="0" BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="0,0,0,1" Padding="18,0">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="7" Height="7" Fill="{DynamicResource NothingRedBrush}" Margin="0,0,10,0" />
+                            <TextBlock Text="BATCH RENAME // CTRL+M" Style="{StaticResource NothingSectionHeaderStyle}" FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" />
+                        </StackPanel>
+                        <Button HorizontalAlignment="Right" Style="{StaticResource NothingIconButtonStyle}" Command="{Binding CloseCommand}" Content="&#xE711;" FontSize="10" />
+                    </Grid>
+                </Border>
+
+                <!-- Controls Grid -->
+                <Border Grid.Row="1" Background="{DynamicResource CardElevatedBrush}" BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="0,0,0,1" Padding="18,14">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="FIND / PATTERN" Style="{StaticResource NothingSectionHeaderStyle}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource CardBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1"
+                                         CaretBrush="{DynamicResource NothingRedBrush}" FontFamily="{StaticResource MonoFont}"
+                                         Padding="8,5" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="REPLACE WITH" Style="{StaticResource NothingSectionHeaderStyle}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource CardBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1"
+                                         CaretBrush="{DynamicResource NothingRedBrush}" FontFamily="{StaticResource MonoFont}"
+                                         Padding="8,5" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                <ToggleButton Style="{StaticResource NothingPillToggleStyle}" IsChecked="{Binding UseRegex}" Content="REGEX" Margin="0,0,6,0" />
+                                <ToggleButton Style="{StaticResource NothingPillToggleStyle}" IsChecked="{Binding CaseSensitive}" Content="Aa" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="PREFIX" Style="{StaticResource NothingSectionHeaderStyle}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource CardBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1"
+                                         FontFamily="{StaticResource MonoFont}" Padding="8,5" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="SUFFIX" Style="{StaticResource NothingSectionHeaderStyle}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding Suffix, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource CardBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1"
+                                         FontFamily="{StaticResource MonoFont}" Padding="8,5" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="START #" Style="{StaticResource NothingSectionHeaderStyle}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding StartNumber, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource CardBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1"
+                                         FontFamily="{StaticResource MonoFont}" Padding="8,5" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="PADDING" Style="{StaticResource NothingSectionHeaderStyle}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding PaddingDigits, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource CardBrush}" Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="1"
+                                         FontFamily="{StaticResource MonoFont}" Padding="8,5" />
+                            </StackPanel>
+
+                            <ToggleButton Grid.Column="8" VerticalAlignment="Bottom"
+                                          Style="{StaticResource NothingPillToggleStyle}"
+                                          IsChecked="{Binding UseSequentialNumbering}"
+                                          Content="SEQ #" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Live Before / After Preview Table -->
+                <Grid Grid.Row="2" Margin="18,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="8,0,8,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="26" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="CURRENT NAME" Style="{StaticResource NothingSectionHeaderStyle}" />
+                        <TextBlock Grid.Column="2" Text="NEW NAME (LIVE PREVIEW)" Style="{StaticResource NothingSectionHeaderStyle}" />
+                    </Grid>
+
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding PreviewRows}"
+                             Background="{DynamicResource CardElevatedBrush}"
+                             BorderBrush="{DynamicResource HairlineBorderBrush}"
+                             BorderThickness="1"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:BatchRenamePreviewRow}">
+                                <Grid Margin="4,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="26" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding OriginalName}" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                               Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="→" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                               Foreground="{DynamicResource MutedTextBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding ProposedName}" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                               TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsChanged}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasConflict}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource NothingRedBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Grid.Row="2"
+                               Text="{Binding ValidationError}"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="11"
+                               Foreground="{DynamicResource NothingRedBrush}"
+                               Margin="0,8,0,0"
+                               Visibility="{Binding ValidationError, Converter={StaticResource NullToVis}}" />
+                </Grid>
+
+                <!-- Footer -->
+                <Border Grid.Row="3" BorderBrush="{DynamicResource HairlineBorderBrush}" BorderThickness="0,1,0,0" Padding="18,0">
+                    <Grid>
+                        <TextBlock Text="{Binding SummaryTelemetry}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Style="{StaticResource NothingToolbarButtonStyle}" Command="{Binding CloseCommand}" Margin="0,0,8,0">
+                                <TextBlock Text="CANCEL" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                            </Button>
+                            <Button Command="{Binding ApplyRenamesCommand}"
+                                    IsEnabled="{Binding CanApply}"
+                                    Cursor="Hand"
+                                    Padding="16,6"
+                                    Background="{DynamicResource NothingRedBrush}"
+                                    Foreground="#FFFFFF"
+                                    BorderThickness="0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Opacity" Value="0.35" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <TextBlock Text="APPLY RENAME" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="SemiBold" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,95 @@
+<UserControl x:Class="NothingExplorer.Controls.BreadcrumbBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="32">
+    <Border x:Name="RootBorder"
+            Background="{DynamicResource CardElevatedBrush}"
+            BorderBrush="{DynamicResource HairlineBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="10"
+            MouseLeftButtonDown="RootBorder_MouseLeftButtonDown"
+            Cursor="IBeam">
+        <Grid Margin="10,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Vector Breadcrumb Location Icon -->
+            <Image Grid.Column="0"
+                   Source="{Binding BreadcrumbIcon}"
+                   Width="17" Height="17"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   Margin="0,0,8,0"
+                   VerticalAlignment="Center" />
+
+            <!-- Interactive Breadcrumb Segments -->
+            <ScrollViewer x:Name="BreadcrumbScroll"
+                          Grid.Column="1"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Disabled"
+                          Visibility="{Binding IsEditingPath, Converter={StaticResource InverseBoolToVis}}">
+                <ItemsControl ItemsSource="{Binding Breadcrumbs}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Click="SegmentButton_Click"
+                                        Tag="{Binding FullPath}"
+                                        Cursor="Hand"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="5,3"
+                                        VerticalAlignment="Center">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="SegBd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           FontFamily="{StaticResource MonoFont}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="SegBd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <TextBlock Text="/"
+                                           Margin="1,0"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           VerticalAlignment="Center"
+                                           Visibility="{Binding IsLast, Converter={StaticResource InverseBoolToVis}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Editable Path Box (Click or Alt+D) -->
+            <TextBox x:Name="PathTextBox"
+                     Grid.Column="1"
+                     Text="{Binding EditablePath, UpdateSourceTrigger=PropertyChanged}"
+                     Visibility="{Binding IsEditingPath, Converter={StaticResource BoolToVis}}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Foreground="{DynamicResource PrimaryTextBrush}"
+                     CaretBrush="{DynamicResource NothingRedBrush}"
+                     SelectionBrush="{DynamicResource NothingRedBrush}"
+                     FontFamily="{StaticResource MonoFont}"
+                     FontSize="12"
+                     VerticalContentAlignment="Center"
+                     KeyDown="PathTextBox_KeyDown"
+                     LostFocus="PathTextBox_LostFocus" />
+        </Grid>
+    </Border>
+</UserControl>
