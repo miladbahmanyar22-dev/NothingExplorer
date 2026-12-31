@@ -107,7 +107,7 @@ Measured head-to-head against native **Windows 11 File Explorer (`explorer.exe`)
 
 ### Quick Start (Development)
 ```powershell
-git clone https://github.com/miladbahmanyar22-dev/NothingExplorer.git
+git clone https://github.com/miladbahmanyar/NothingExplorer.git
 cd NothingExplorer
 dotnet run -c Release
 ```
