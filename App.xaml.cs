@@ -21,10 +21,14 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         bool startInBackground = e.Args.Any(a => string.Equals(a, "--background", StringComparison.OrdinalIgnoreCase));
-        var initialPath = e.Args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal));
+        int demoArgIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--demo-capture", StringComparison.OrdinalIgnoreCase));
+        string? demoOutputDir = demoArgIndex >= 0 && demoArgIndex + 1 < e.Args.Length ? e.Args[demoArgIndex + 1] : null;
+        var initialPath = demoOutputDir is not null
+            ? null
+            : e.Args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal));
 
         _singleInstance = new SingleInstanceService();
-        if (!_singleInstance.TryAcquirePrimary())
+        if (demoOutputDir is null && !_singleInstance.TryAcquirePrimary())
         {
             // Forward requested path to the already-running resident instance in <15ms and exit cleanly.
             SingleInstanceService.TryForwardToPrimary(initialPath ?? FilePaneViewModel.ThisPcPath);
@@ -102,7 +106,24 @@ public partial class App : Application
         }
 
         await initTask;
-        mainWindow.DismissStartupSplash(instant: startInBackground);
+        mainWindow.DismissStartupSplash(instant: startInBackground || demoOutputDir is not null);
+
+        if (demoOutputDir is not null)
+        {
+            try
+            {
+                var iconProvider = _serviceProvider.GetRequiredService<IIconProviderService>();
+                await Core.Helpers.DemoScreenshotCapture.RunAsync(mainWindow, vm, themeService, iconProvider, demoOutputDir);
+            }
+            catch (Exception ex)
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(demoOutputDir, "_demo_error.txt"), ex.ToString());
+            }
+            finally
+            {
+                Shutdown(0);
+            }
+        }
     }
 
     private static void ConfigureServices(IServiceCollection services)

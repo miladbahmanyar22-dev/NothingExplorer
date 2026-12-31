@@ -324,6 +324,8 @@ public sealed partial class FilePaneViewModel : ObservableObject, IDisposable
         }, ct);
     }
 
+    public void StopHardwareTelemetryForDemo() => StopHardwareTelemetryLoop();
+
     private void StopHardwareTelemetryLoop()
     {
         _telemetryLoopCts?.Cancel();

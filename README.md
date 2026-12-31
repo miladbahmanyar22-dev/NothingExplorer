@@ -17,6 +17,30 @@
 
 ---
 
+## Interface Showcase
+
+### This PC Bento Dashboard & Live Hardware Telemetry (Dark Mode)
+<p align="center">
+  <img src="Assets/Screenshot_ThisPC_Dark.png" alt="Nothing Explorer This PC Dashboard & Live Telemetry" width="100%" />
+</p>
+
+### Dual-Pane Split View (`F3`) & Per-Folder Custom Colors / Tags (`Ctrl+Shift+C`)
+<p align="center">
+  <img src="Assets/Screenshot_SplitView_Dark.png" alt="Nothing Explorer Dual-Pane Split View and Custom Folder Colors" width="100%" />
+</p>
+
+### Instant `Spacebar` Quick Look Pro (Syntax-Highlighted Code, Media Timeline, ZIP & Images)
+<p align="center">
+  <img src="Assets/Screenshot_QuickLook_Dark.png" alt="Nothing Explorer Spacebar Quick Look" width="100%" />
+</p>
+
+### Light Mode & Personalization Studio (`Settings // Studio`)
+<p align="center">
+  <img src="Assets/Screenshot_Studio_Light.png" alt="Nothing Explorer Light Mode and Personalization Studio" width="100%" />
+</p>
+
+---
+
 ## Performance Benchmarks (UI Automation · True TTI)
 
 Measured head-to-head against native **Windows 11 File Explorer (`explorer.exe`)** using our included automated Windows UI Automation suite ([`ExplorerBenchmark`](ExplorerBenchmark/)), across 1 warm-up + 4 isolated measured runs on a 16-core Windows 11 machine. Full report in [`Benchmark_Report.md`](Benchmark_Report.md).
