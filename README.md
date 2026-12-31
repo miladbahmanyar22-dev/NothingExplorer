@@ -142,6 +142,10 @@ NothingExplorer/
 
 ---
 
+## Code signing policy 
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).  Nothing Explorer releases are built from the public source code in this repository via GitHub Actions and signed through SignPath. Only binaries built from this repository's source are signed, and every release is manually approved before signing.
+
 ## License
 
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
